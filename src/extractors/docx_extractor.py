@@ -71,8 +71,9 @@ class DocxExtractor:
             extract_image_block_to_payload=False,
         )
 
-        current_title = ""
         results = []
+        current_title = ""
+
         for el in tqdm(elements):
             metadata = el.metadata.to_dict()
             page_number = metadata.get("page_number", "Unknown")
@@ -89,6 +90,7 @@ class DocxExtractor:
 
             if content:
                 content = preprocessing(content)
+
                 if el_type == "Title":
                     current_title = content
 
@@ -104,8 +106,3 @@ class DocxExtractor:
         write_jsonl(save_path, results)
 
         print(f"__________All texts have been successfully extracted to the file: {save_path}__________")
-
-
-if __name__ == '__main__':
-    extractor = DocxExtractor()
-    extractor.extract('dummy.docx')

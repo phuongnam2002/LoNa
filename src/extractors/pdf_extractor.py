@@ -45,6 +45,7 @@ class PDFExtractor:
                 image_ext = base_image["ext"]
                 with open(f"{output_dir}/page{i + 1}_img{img_index}.{image_ext}", "wb") as f:
                     f.write(image_bytes)
+
         print(f"__________The images have been successfully extracted to the folder: {output_dir}__________")
 
     @staticmethod
@@ -60,6 +61,7 @@ class PDFExtractor:
                 for j, table in enumerate(tables):
                     df = pd.DataFrame(table)
                     df.to_csv(f"{output_dir}/page{i + 1}_table{j + 1}.csv", index=False, encoding='utf-8-sig')
+
         print(f"__________The tables have been successfully extracted to the folder: {output_dir}__________")
 
     @staticmethod
@@ -75,8 +77,9 @@ class PDFExtractor:
             extract_image_block_to_payload=False,
         )
 
-        current_title = ""
         results = []
+        current_title = ""
+
         for el in tqdm(elements):
             metadata = el.metadata.to_dict()
             page_number = metadata.get("page_number", "Unknown")

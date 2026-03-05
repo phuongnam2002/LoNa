@@ -2,8 +2,13 @@ import fitz
 import os
 import pandas as pd
 import pdfplumber
+import string
 from pix2text import Pix2Text
+from tqdm import tqdm
 from unstructured.partition.pdf import partition_pdf
+
+from src.utils.preprocessing import preprocessing
+from src.utils.io import write_jsonl
 
 
 class PDFExtractor:
@@ -20,9 +25,9 @@ class PDFExtractor:
             raise FileNotFoundError(f"File not found: {pdf_path}")
 
         file_name = pdf_path.split('/')[-1].split('.')[0]
-        self.extract_images(pdf_path, 'data/images')
-        self.extract_tables(pdf_path, 'data/tables')
-        self.extract_texts(pdf_path, f'data/{file_name}.txt')
+        self.extract_images(pdf_path, f'data/{file_name}/images')
+        self.extract_tables(pdf_path, f'data/{file_name}/tables')
+        self.extract_texts(pdf_path, f'data/{file_name}/text.jsonl')
 
     @staticmethod
     def extract_images(pdf_path, output_dir):
@@ -32,7 +37,7 @@ class PDFExtractor:
         print(f"__________Extracting Images In File: {os.path.basename(pdf_path)}__________")
 
         doc = fitz.open(pdf_path)
-        for i in range(len(doc)):
+        for i in tqdm(range(len(doc))):
             for img_index, img in enumerate(doc.get_page_images(i)):
                 xref = img[0]
                 base_image = doc.extract_image(xref)
@@ -47,16 +52,20 @@ class PDFExtractor:
         if not os.path.exists(output_dir):
             os.makedirs(output_dir)
 
+        print(f"__________Extracting Tables In File: {os.path.basename(pdf_path)}__________")
+
         with pdfplumber.open(pdf_path) as pdf:
-            for i, page in enumerate(pdf.pages):
+            for i, page in tqdm(enumerate(pdf.pages)):
                 tables = page.extract_tables()
                 for j, table in enumerate(tables):
                     df = pd.DataFrame(table)
                     df.to_csv(f"{output_dir}/page{i + 1}_table{j + 1}.csv", index=False, encoding='utf-8-sig')
-        print(f"__________The tables have been successfully extracted to the folder.: {output_dir}__________")
+        print(f"__________The tables have been successfully extracted to the folder: {output_dir}__________")
 
     @staticmethod
     def extract_texts(pdf_path, save_path):
+        print(f"__________Extracting Texts In File: {os.path.basename(pdf_path)}__________")
+
         elements = partition_pdf(
             filename=pdf_path,
             strategy='hi_res',
@@ -66,32 +75,36 @@ class PDFExtractor:
             extract_image_block_to_payload=False,
         )
 
-        result = ""
+        current_title = ""
         results = []
-        for el in elements:
+        for el in tqdm(elements):
             metadata = el.metadata.to_dict()
             page_number = metadata.get("page_number", "Unknown")
 
             el_type = el.category
             content = el.text.strip()
 
-            if len(content) == 1 or content.isdigit():
+            if (len(content) <= 1 or content.isdigit() or
+                    el_type in ['Image', 'Table', 'FigureCaption', 'Header', 'Footer', 'PageBreak']):
                 continue
 
-            data_entry = {
-                "type": el_type,
-                "page": page_number,
-                "content": content,
-                "extra": {}
-            }
+            if all(char in string.punctuation or char.isspace() for char in content):
+                continue
 
-            if data_entry["content"]:
-                results.append(data_entry)
+            if content:
+                content = preprocessing(content)
+                if el_type == "Title":
+                    current_title = content
 
-        for x in results:
-            print(x)
+                metadata = {
+                    "type": el_type,
+                    "page": page_number,
+                    "title": current_title if el_type != "Title" else "",
+                    "content": content,
+                }
 
+                results.append(metadata)
 
-if __name__ == '__main__':
-    extractor = PDFExtractor()
-    extractor.extract('dummy.pdf')
+        write_jsonl(save_path, results)
+
+        print(f"__________All texts have been successfully extracted to the file: {save_path}__________")

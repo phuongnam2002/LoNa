@@ -6,8 +6,8 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 from tqdm import tqdm
 from unstructured.partition.pptx import partition_pptx
 
-from src.utils.preprocessing import preprocessing
 from src.utils.io import write_jsonl
+from src.utils.text_processing import text_processing
 
 
 class PPTXExtractor:
@@ -93,7 +93,7 @@ class PPTXExtractor:
                 continue
 
             if content:
-                content = preprocessing(content)
+                content = text_processing(content)
 
                 if el_type == "Title":
                     current_title = content

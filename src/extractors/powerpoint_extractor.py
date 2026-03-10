@@ -1,6 +1,7 @@
 import os
 import pandas as pd
 import string
+import shutil
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 from tqdm import tqdm
@@ -16,17 +17,21 @@ class PPTXExtractor:
             raise FileNotFoundError(f"File not found: {pptx_path}")
 
         file_name = pptx_path.split('/')[-1].split('.')[0]
-        self.extract_images(pptx_path, f'data/{file_name}/images')
-        self.extract_tables(pptx_path, f'data/{file_name}/tables')
-        self.extract_texts(pptx_path, f'data/{file_name}/text.jsonl')
+        image_dir = self.extract_images(pptx_path, f'data/{file_name}/images')
+        table_dir = self.extract_tables(pptx_path, f'data/{file_name}/tables')
+        text_path = self.extract_texts(pptx_path, f'data/{file_name}/text.jsonl')
+
+        return image_dir, table_dir, text_path
 
     @staticmethod
     def extract_images(pptx_path, output_dir):
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir)
+        if os.path.exists(output_dir):
+            shutil.rmtree(output_dir)
+        os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Images In PPTX: {os.path.basename(pptx_path)}__________")
 
+        real_index = 1
         prs = Presentation(pptx_path)
         for i, slide in enumerate(tqdm(prs.slides)):
             img_index = 0
@@ -35,19 +40,24 @@ class PPTXExtractor:
                     image = shape.image
                     image_bytes = image.blob
                     image_ext = image.ext
-                    with open(f"{output_dir}/slide{i + 1}_img{img_index}.{image_ext}", "wb") as f:
+                    with open(f"{output_dir}/page{i + 1}_in{img_index}_{real_index}.{image_ext}", "wb") as f:
                         f.write(image_bytes)
                     img_index += 1
+                    real_index += 1
 
-        print(f"__________Images extracted to: {output_dir}__________")
+        print(f"__________The images have been successfully extracted to the folder: {output_dir}__________")
+
+        return output_dir
 
     @staticmethod
     def extract_tables(pptx_path, output_dir):
-        if not os.path.exists(output_dir):
-            os.makedirs(output_dir)
+        if os.path.exists(output_dir):
+            shutil.rmtree(output_dir)
+        os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Tables In PPTX: {os.path.basename(pptx_path)}__________")
 
+        real_index = 1
         prs = Presentation(pptx_path)
         for i, slide in enumerate(tqdm(prs.slides)):
             table_index = 0
@@ -59,11 +69,14 @@ class PPTXExtractor:
                         data.append([cell.text_frame.text.strip() for cell in row.cells])
 
                     df = pd.DataFrame(data)
-                    df.to_csv(f"{output_dir}/slide{i + 1}_table{table_index + 1}.csv",
+                    df.to_csv(f"{output_dir}/page{i + 1}_in{table_index + 1}_out{real_index}.csv",
                               index=False, header=False, encoding='utf-8-sig')
                     table_index += 1
+                    real_index += 1
 
-        print(f"__________Tables extracted to: {output_dir}__________")
+        print(f"__________The tables have been successfully extracted to the folder: {output_dir}__________")
+
+        return output_dir
 
     @staticmethod
     def extract_texts(pptx_path, save_path):
@@ -85,11 +98,8 @@ class PPTXExtractor:
             el_type = el.category
             content = el.text.strip()
 
-            if (len(content) <= 1 or content.isdigit() or
+            if (content == '' or content.isdigit() or
                     el_type in ['Image', 'Table', 'Header', 'Footer']):
-                continue
-
-            if all(char in string.punctuation or char.isspace() for char in content):
                 continue
 
             if content:
@@ -108,8 +118,6 @@ class PPTXExtractor:
 
         write_jsonl(save_path, results)
 
-        print(f"__________Successfully extracted to: {save_path}__________")
+        print(f"__________All texts have been successfully extracted to the file: {save_path}__________")
 
-if __name__ == '__main__':
-    extractor = PPTXExtractor()
-    extractor.extract('dummy.pptx')
+        return save_path

@@ -1,3 +1,4 @@
+import string
 import regex as re
 
 vowel = [
@@ -115,6 +116,9 @@ def normalize_word_diacritic(word):
 
 
 def text_processing(text):
+    translator = str.maketrans('', '', string.punctuation)
+    text = text.translate(translator)
+
     text = re.sub(r"\s+", " ", text)
 
-    return normalize_encode(normalize_word_diacritic(text)).strip()
+    return normalize_encode(normalize_word_diacritic(text)).strip().lower()

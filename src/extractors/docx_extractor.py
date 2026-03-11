@@ -1,14 +1,12 @@
 import docx
 import os
 import pandas as pd
-import string
 import shutil
 import zipfile
 from tqdm import tqdm
 from unstructured.partition.docx import partition_docx
 
 from src.utils.io import write_jsonl
-from src.utils.text_processing import text_processing
 
 
 class DocxExtractor:
@@ -99,8 +97,6 @@ class DocxExtractor:
                 continue
 
             if content:
-                content = text_processing(content)
-
                 if el_type == "Title":
                     current_title = content
 

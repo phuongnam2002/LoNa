@@ -3,19 +3,18 @@ import torch.nn as nn
 from qwen_vl_utils import process_vision_info
 from transformers import Qwen3VLForConditionalGeneration, AutoProcessor
 
-DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-
 
 class ImageProcessor(nn.Module):
     def __init__(
             self,
+            device: str = 'cpu',
             model_name_or_path: str = "Qwen/Qwen3-VL-4B-Instruct",
     ):
         super(ImageProcessor, self).__init__()
         self.model = Qwen3VLForConditionalGeneration.from_pretrained(
             model_name_or_path,
             dtype=torch.bfloat16,
-            device_map=DEVICE,
+            device_map=device,
             trust_remote_code=True,
         )
 

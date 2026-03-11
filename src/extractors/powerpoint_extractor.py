@@ -1,6 +1,5 @@
 import os
 import pandas as pd
-import string
 import shutil
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
@@ -8,7 +7,6 @@ from tqdm import tqdm
 from unstructured.partition.pptx import partition_pptx
 
 from src.utils.io import write_jsonl
-from src.utils.text_processing import text_processing
 
 
 class PPTXExtractor:
@@ -103,8 +101,6 @@ class PPTXExtractor:
                 continue
 
             if content:
-                content = text_processing(content)
-
                 if el_type == "Title":
                     current_title = content
 

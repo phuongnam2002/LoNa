@@ -2,14 +2,12 @@ import fitz
 import os
 import pandas as pd
 import pdfplumber
-import string
 import shutil
 from pix2text import Pix2Text
 from tqdm import tqdm
 from unstructured.partition.pdf import partition_pdf
 
 from src.utils.io import write_jsonl
-from src.utils.text_processing import text_processing
 
 
 class PDFExtractor:
@@ -109,7 +107,6 @@ class PDFExtractor:
                 continue
 
             if content:
-                content = text_processing(content)
                 if el_type == "Title":
                     current_title = content
 

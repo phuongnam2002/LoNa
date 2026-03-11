@@ -3,19 +3,18 @@ import torch
 import torch.nn as nn
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-DEVICE = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-
 
 class TableProcessor(nn.Module):
     def __init__(
             self,
+            device: str = 'cpu',
             model_name_or_path: str = "Qwen/Qwen3-4B-Instruct-2507"
     ):
         super(TableProcessor, self).__init__()
         self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_name_or_path,
-            device_map=DEVICE,
+            device_map=device,
             torch_dtype=torch.bfloat16,
         )
 

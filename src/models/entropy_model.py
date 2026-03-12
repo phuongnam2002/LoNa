@@ -1,6 +1,7 @@
 import math as mt
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -40,7 +41,7 @@ class EntropyModel(nn.Module):
             outputs = self.model(**inputs)
             logits = outputs.logits[0, 1:-1, :]
 
-            probs = nn.functional.softmax(logits, dim=-1)
+            probs = F.softmax(logits, dim=-1)
             entropy = -torch.sum(probs * torch.log(probs + 1e-10), dim=-1)
 
         return entropy.mean().item()

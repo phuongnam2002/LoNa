@@ -6,16 +6,16 @@ from src.utils.text_processing import text_processing
 
 
 class BM25Model:
-    def __init__(self, corpus: list[str]) -> None:
+    def __init__(self, corpus: list[dict[str, str]]) -> None:
         self.corpus = corpus
-        self.tokenized_corpus = [text_processing(doc).split(" ") for doc in corpus]
+        self.tokenized_corpus = [text_processing(doc['content']).split(" ") for doc in corpus]
         self.model = BM25Okapi(self.tokenized_corpus)
 
     def search(
             self,
             query: str,
             top_k: int = 5,
-    ) -> list[tuple[float, str]]:
+    ) -> list[tuple[float, dict]]:
         tokenized_query = text_processing(query).split(" ")
 
         scores = self.model.get_scores(tokenized_query)

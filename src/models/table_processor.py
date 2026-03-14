@@ -8,12 +8,12 @@ class TableProcessor(nn.Module):
     def __init__(
             self,
             device: str = 'cpu',
-            model_name_or_path: str = "Qwen/Qwen3-4B-Instruct-2507"
+            table_model_name_or_path: str = "Qwen/Qwen3-4B-Instruct-2507"
     ):
         super(TableProcessor, self).__init__()
-        self.tokenizer = AutoTokenizer.from_pretrained(model_name_or_path)
+        self.tokenizer = AutoTokenizer.from_pretrained(table_model_name_or_path)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model_name_or_path,
+            table_model_name_or_path,
             device_map=device,
             torch_dtype=torch.bfloat16,
         )

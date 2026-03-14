@@ -29,12 +29,10 @@ class VectorDB:
         for doc in tqdm(documents):
             id = doc["id"]
             content = text_processing(doc["content"])
-            metadata = {k: doc[k] for k in doc.keys() if k not in ["content", "id"]}
-            metadata['origin_document'] = doc["content"]
 
             ids.append(id)
             contents.append(content)
-            metadatas.append(metadata)
+            metadatas.append(doc)
 
         self.collection.add(
             ids=ids,
@@ -42,7 +40,7 @@ class VectorDB:
             metadatas=metadatas,
         )
 
-    def search(self, query: str, top_k: int = 5) -> list[tuple[float, str]]:
+    def search(self, query: str, top_k: int = 5) -> list[tuple[float, dict]]:
         results = self.collection.query(
             query_texts=[text_processing(query)],
             n_results=top_k,
@@ -51,8 +49,7 @@ class VectorDB:
         scores = results["distances"][0]
         scores = [1 - score for score in scores]
 
-        documents = [x["origin_document"] for x in results["metadatas"][0]]
-
+        documents = results["metadatas"][0]
         results = list(zip(scores, documents))
 
         return results

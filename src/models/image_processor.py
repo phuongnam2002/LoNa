@@ -8,17 +8,17 @@ class ImageProcessor(nn.Module):
     def __init__(
             self,
             device: str = 'cpu',
-            model_name_or_path: str = "Qwen/Qwen3-VL-4B-Instruct",
+            image_model_name_or_path: str = "Qwen/Qwen3-VL-4B-Instruct",
     ):
         super(ImageProcessor, self).__init__()
         self.model = Qwen3VLForConditionalGeneration.from_pretrained(
-            model_name_or_path,
+            image_model_name_or_path,
             dtype=torch.bfloat16,
             device_map=device,
             trust_remote_code=True,
         )
 
-        self.processor = AutoProcessor.from_pretrained(model_name_or_path)
+        self.processor = AutoProcessor.from_pretrained(image_model_name_or_path)
 
     def forward(
             self,

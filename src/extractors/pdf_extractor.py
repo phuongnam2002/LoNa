@@ -2,7 +2,6 @@ import fitz
 import os
 import pandas as pd
 import pdfplumber
-import shutil
 from pix2text import Pix2Text
 from tqdm import tqdm
 from unstructured.partition.pdf import partition_pdf
@@ -24,6 +23,10 @@ class PDFExtractor:
             raise FileNotFoundError(f"File not found: {pdf_path}")
 
         file_name = pdf_path.split('/')[-1].split('.')[0]
+
+        if os.path.isdir(f"data/{file_name}"):
+            return f'data/{file_name}/images', f'data/{file_name}/tables', f'data/{file_name}/text.jsonl'
+
         image_dir = self.extract_images(pdf_path, f'data/{file_name}/images')
         table_dir = self.extract_tables(pdf_path, f'data/{file_name}/tables')
         text_path = self.extract_texts(pdf_path, f'data/{file_name}/text.jsonl')
@@ -32,8 +35,6 @@ class PDFExtractor:
 
     @staticmethod
     def extract_images(pdf_path, output_dir):
-        if os.path.exists(output_dir):
-            shutil.rmtree(output_dir)
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Images In File: {os.path.basename(pdf_path)}__________")
@@ -56,8 +57,6 @@ class PDFExtractor:
 
     @staticmethod
     def extract_tables(pdf_path, output_dir):
-        if os.path.exists(output_dir):
-            shutil.rmtree(output_dir)
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Tables In File: {os.path.basename(pdf_path)}__________")

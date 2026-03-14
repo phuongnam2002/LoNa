@@ -1,6 +1,5 @@
 import os
 import pandas as pd
-import shutil
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 from tqdm import tqdm
@@ -15,6 +14,10 @@ class PPTXExtractor:
             raise FileNotFoundError(f"File not found: {pptx_path}")
 
         file_name = pptx_path.split('/')[-1].split('.')[0]
+
+        if os.path.isdir(f"data/{file_name}"):
+            return f'data/{file_name}/images', f'data/{file_name}/tables', f'data/{file_name}/text.jsonl'
+
         image_dir = self.extract_images(pptx_path, f'data/{file_name}/images')
         table_dir = self.extract_tables(pptx_path, f'data/{file_name}/tables')
         text_path = self.extract_texts(pptx_path, f'data/{file_name}/text.jsonl')
@@ -23,8 +26,6 @@ class PPTXExtractor:
 
     @staticmethod
     def extract_images(pptx_path, output_dir):
-        if os.path.exists(output_dir):
-            shutil.rmtree(output_dir)
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Images In PPTX: {os.path.basename(pptx_path)}__________")
@@ -49,8 +50,6 @@ class PPTXExtractor:
 
     @staticmethod
     def extract_tables(pptx_path, output_dir):
-        if os.path.exists(output_dir):
-            shutil.rmtree(output_dir)
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Tables In PPTX: {os.path.basename(pptx_path)}__________")

@@ -1,4 +1,3 @@
-import google.generativeai as genai
 import math as mt
 import numpy as np
 import os
@@ -11,8 +10,19 @@ from src.models import BM25Model, DenseModel, EntropyModel
 from src.vectordb import VectorDB
 
 load_dotenv()
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+
+PROMPT = """
+    ##INSTRUCTION##
+    Bạn là một chuyên gia AI, có thể trả lời mọi câu hỏi của người dùng.
+    Dựa trên kiến thức chung của bản thân và thông tin được cung cấp trong CONTEXT, hãy trả lời câu hỏi của nguời dùng một cách chính xác nhất.
+    
+    ##CONTEXT##
+    {context}
+    
+    ##CONVERSATION HISTORY##
+    {conversation_history}
+"""
 
 
 def calculate_mean_standard(scores: list[float]) -> list[float]:
@@ -107,13 +117,6 @@ class RAGSystem:
             device=DEVICE,
             model_name_or_path=os.getenv("ENTROPY_MODEL_NAME_OR_PATH"),
         )
-        self.llm = genai.GenerativeModel(
-            model_name=os.getenv("GENERATIVE_MODEL_NAME_OR_PATH"),
-            generation_config=genai.types.GenerationConfig(
-                temperature=0.5,
-                max_output_tokens=None,
-            )
-        )
 
     def extract_and_chunk(self, file_path: str) -> None:
         file_name = file_path.split('/')[-1].split('.')[0]
@@ -133,7 +136,7 @@ class RAGSystem:
             dense_model=self.dense,
         )
 
-    def retrieval(self, query: str, top_k: int = 5) -> None | list[str]:
+    def retrieval(self, query: str, top_k: int = 5) -> str:
         # Dense Retrieval
         print("__________Retrieval By Dense Vector__________")
         dense_results = self.vectordb.search(query, top_k)
@@ -164,25 +167,11 @@ class RAGSystem:
         if top_x_value == 0:
             print(f"__________This query doesn't require retrieval__________")
 
-            return None
+            return "Bạn hãy trả lời câu hỏi của người dùng dựa trên kiến thức của bản thân"
 
-        best_documents = [x[1] for x in fusion_results if x[0] >= float(os.getenv("THRESHOLD"))][:top_x_value]
+        best_documents = [x[1]['content'] for x in fusion_results if x[0] >= float(os.getenv("THRESHOLD"))][
+            :top_x_value]
 
-        print(f"__________Retrieval {best_documents} documents related to the question__________")
+        print(f"__________Retrieval {len(best_documents)} documents related to the question__________")
 
-        return best_documents
-
-    def generate(self, query: str) -> str:
-        try:
-            pass
-        except Exception as e:
-            print(f'Lỗi ở Query: {query}, {e}')
-
-            return "Server đang gặp lỗi, vui lòng thử lại sau!"
-
-
-if __name__ == '__main__':
-    system = RAGSystem()
-    system.extract_and_chunk('dummy.pdf')
-
-    system.retrieval('Lịch sử của ChatGPT')
+        return '\n'.join(best_documents)

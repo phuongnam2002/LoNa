@@ -10,7 +10,7 @@ from src.utils.io import write_jsonl
 
 
 class PDFExtractor:
-    def __init__(self):
+    def __init__(self) -> None:
         self.pix2text = Pix2Text(
             languages=('en', 'vi'),
             text_config={'analyzer_config': {'model_name': 'mfd'}},
@@ -18,7 +18,7 @@ class PDFExtractor:
             device='gpu'
         )
 
-    def extract(self, pdf_path):
+    def extract(self, pdf_path: str) -> tuple[str, str, str]:
         if not os.path.exists(pdf_path):
             raise FileNotFoundError(f"File not found: {pdf_path}")
 
@@ -34,7 +34,7 @@ class PDFExtractor:
         return image_dir, table_dir, text_path
 
     @staticmethod
-    def extract_images(pdf_path, output_dir):
+    def extract_images(pdf_path: str, output_dir: str) -> str:
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Images In File: {os.path.basename(pdf_path)}__________")
@@ -56,7 +56,7 @@ class PDFExtractor:
         return output_dir
 
     @staticmethod
-    def extract_tables(pdf_path, output_dir):
+    def extract_tables(pdf_path: str, output_dir: str) -> str:
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Tables In File: {os.path.basename(pdf_path)}__________")
@@ -79,7 +79,7 @@ class PDFExtractor:
         return output_dir
 
     @staticmethod
-    def extract_texts(pdf_path, save_path):
+    def extract_texts(pdf_path: str, save_path: str) -> str:
         print(f"__________Extracting Texts In File: {os.path.basename(pdf_path)}__________")
 
         elements = partition_pdf(

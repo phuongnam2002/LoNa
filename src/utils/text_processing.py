@@ -22,7 +22,7 @@ for i in range(len(vowel)):
         vowel_to_idx[vowel[i][j]] = (i, j)
 
 
-def is_valid_vietnam_word(word):
+def is_valid_vietnam_word(word: str) -> bool:
     chars = list(word)
     vowel_index = -1
     for index, char in enumerate(chars):
@@ -37,7 +37,7 @@ def is_valid_vietnam_word(word):
     return True
 
 
-def normalize_encode(text):
+def normalize_encode(text: str) -> str:
     dicchar = {}
     char1252 = "à|á|ả|ã|ạ|ầ|ấ|ẩ|ẫ|ậ|ằ|ắ|ẳ|ẵ|ặ|è|é|ẻ|ẽ|ẹ|ề|ế|ể|ễ|ệ|ì|í|ỉ|ĩ|ị|ò|ó|ỏ|õ|ọ|ồ|ố|ổ|ỗ|ộ|ờ|ớ|ở|ỡ|ợ|ù|ú|ủ|ũ|ụ|ừ|ứ|ử|ữ|ự|ỳ|ý|ỷ|ỹ|ỵ|À|Á|Ả|Ã|Ạ|Ầ|Ấ|Ẩ|Ẫ|Ậ|Ằ|Ắ|Ẳ|Ẵ|Ặ|È|É|Ẻ|Ẽ|Ẹ|Ề|Ế|Ể|Ễ|Ệ|Ì|Í|Ỉ|Ĩ|Ị|Ò|Ó|Ỏ|Õ|Ọ|Ồ|Ố|Ổ|Ỗ|Ộ|Ờ|Ớ|Ở|Ỡ|Ợ|Ù|Ú|Ủ|Ũ|Ụ|Ừ|Ứ|Ử|Ữ|Ự|Ỳ|Ý|Ỷ|Ỹ|Ỵ".split(
         "|"
@@ -55,7 +55,7 @@ def normalize_encode(text):
     )
 
 
-def normalize_word_diacritic(word):
+def normalize_word_diacritic(word: str) -> str:
     if not is_valid_vietnam_word(word):
         return word
 
@@ -115,7 +115,7 @@ def normalize_word_diacritic(word):
     return "".join(chars)
 
 
-def text_processing(text):
+def text_processing(text: str) -> str:
     translator = str.maketrans('', '', string.punctuation)
     text = text.translate(translator)
 

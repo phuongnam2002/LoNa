@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from src.system import RAGSystem
 
 load_dotenv()
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 PROMPT = """
     ##INSTRUCTION##
@@ -26,20 +25,20 @@ PROMPT = """
 """
 
 
-def user_action(user_message, history):
+def user_action(user_message: str, history: list[dict]) -> tuple[str, list[dict]]:
     history.append({"role": "user", "content": user_message})
 
     return "", history
 
 
-def extract_file(file_path):
+def extract_file(file_path: str) -> str:
     if file_path is not None:
         retrieval_system.extract_and_chunk(file_path)
 
     return file_path
 
 
-def get_answer(history):
+def get_answer(history: list[dict]) -> list[dict]:
     query = history[-1]["content"][0]["text"]
     context = retrieval_system.retrieval(query)
 

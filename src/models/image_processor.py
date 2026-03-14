@@ -9,7 +9,7 @@ class ImageProcessor(nn.Module):
             self,
             device: str = 'cpu',
             image_model_name_or_path: str = "Qwen/Qwen3-VL-4B-Instruct",
-    ):
+    ) -> None:
         super(ImageProcessor, self).__init__()
         self.model = Qwen3VLForConditionalGeneration.from_pretrained(
             image_model_name_or_path,
@@ -20,10 +20,7 @@ class ImageProcessor(nn.Module):
 
         self.processor = AutoProcessor.from_pretrained(image_model_name_or_path)
 
-    def forward(
-            self,
-            image_path: str,
-    ):
+    def forward(self, image_path: str) -> str:
         user_prompt = """
             ##INSTRUCTION##
             Hãy đặt tiêu đề và mô tả chi tiết nội dung của bức ảnh với không quá 256 từ, tập trung vào các đối tượng, văn bản và bối cảnh chính.

@@ -9,7 +9,7 @@ from src.utils.io import write_jsonl
 
 
 class DocxExtractor:
-    def extract(self, docx_path):
+    def extract(self, docx_path: str) -> tuple[str, str, str]:
         if not os.path.exists(docx_path):
             raise FileNotFoundError(f"File not found: {docx_path}")
 
@@ -25,7 +25,7 @@ class DocxExtractor:
         return image_dir, table_dir, text_path
 
     @staticmethod
-    def extract_images(docx_path, output_dir):
+    def extract_images(docx_path: str, output_dir: str) -> str:
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Images In File: {os.path.basename(docx_path)}__________")
@@ -44,7 +44,7 @@ class DocxExtractor:
         return output_dir
 
     @staticmethod
-    def extract_tables(docx_path, output_dir):
+    def extract_tables(docx_path: str, output_dir: str) -> str:
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Tables In File: {os.path.basename(docx_path)}__________")
@@ -69,7 +69,7 @@ class DocxExtractor:
         return output_dir
 
     @staticmethod
-    def extract_texts(docx_path, save_path):
+    def extract_texts(docx_path: str, save_path: str) -> str:
         print(f"__________Extracting Texts In File: {os.path.basename(docx_path)}__________")
 
         elements = partition_docx(

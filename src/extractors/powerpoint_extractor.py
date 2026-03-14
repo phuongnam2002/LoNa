@@ -9,7 +9,7 @@ from src.utils.io import write_jsonl
 
 
 class PPTXExtractor:
-    def extract(self, pptx_path):
+    def extract(self, pptx_path: str) -> tuple[str, str, str]:
         if not os.path.exists(pptx_path):
             raise FileNotFoundError(f"File not found: {pptx_path}")
 
@@ -25,7 +25,7 @@ class PPTXExtractor:
         return image_dir, table_dir, text_path
 
     @staticmethod
-    def extract_images(pptx_path, output_dir):
+    def extract_images(pptx_path: str, output_dir: str) -> str:
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Images In PPTX: {os.path.basename(pptx_path)}__________")
@@ -49,7 +49,7 @@ class PPTXExtractor:
         return output_dir
 
     @staticmethod
-    def extract_tables(pptx_path, output_dir):
+    def extract_tables(pptx_path: str, output_dir: str) -> str:
         os.makedirs(output_dir, exist_ok=True)
 
         print(f"__________Extracting Tables In PPTX: {os.path.basename(pptx_path)}__________")
@@ -76,7 +76,7 @@ class PPTXExtractor:
         return output_dir
 
     @staticmethod
-    def extract_texts(pptx_path, save_path):
+    def extract_texts(pptx_path: str, save_path: str) -> str:
         print(f"__________Extracting Texts In PPTX: {os.path.basename(pptx_path)}__________")
 
         elements = partition_pptx(

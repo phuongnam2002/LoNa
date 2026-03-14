@@ -9,7 +9,7 @@ class TableProcessor(nn.Module):
             self,
             device: str = 'cpu',
             table_model_name_or_path: str = "Qwen/Qwen3-4B-Instruct-2507"
-    ):
+    ) -> None:
         super(TableProcessor, self).__init__()
         self.tokenizer = AutoTokenizer.from_pretrained(table_model_name_or_path)
         self.model = AutoModelForCausalLM.from_pretrained(
@@ -18,7 +18,7 @@ class TableProcessor(nn.Module):
             torch_dtype=torch.bfloat16,
         )
 
-    def forward(self, table_path: str):
+    def forward(self, table_path: str) -> str:
         table = pd.read_csv(table_path)
         table = table.to_markdown(index=False)
 

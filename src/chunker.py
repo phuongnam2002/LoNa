@@ -15,7 +15,7 @@ class Chunker:
             text_model_name_or_path: str = "BAAI/bge-m3",
             image_model_name_or_path: str = "Qwen/Qwen3-VL-4B-Instruct",
             table_model_name_or_path: str = "Qwen/Qwen3-4B-Instruct-2507",
-    ):
+    ) -> None:
         self.data = []
         self.splitter = SemanticChunker(
             embedding_model=text_model_name_or_path,
@@ -38,7 +38,7 @@ class Chunker:
             images_dir: str,
             tables_dir: str,
             text_path: str,
-    ):
+    ) -> list[dict]:
         file_name = images_dir.split('/')[-2]
 
         if os.path.exists(f'data/{file_name}/chunk.jsonl'):

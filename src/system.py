@@ -12,19 +12,6 @@ from src.vectordb import VectorDB
 load_dotenv()
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-PROMPT = """
-    ##INSTRUCTION##
-    Bạn là một chuyên gia AI, có thể trả lời mọi câu hỏi của người dùng.
-    Dựa trên kiến thức chung của bản thân và thông tin được cung cấp trong CONTEXT, hãy trả lời câu hỏi của nguời dùng một cách chính xác nhất.
-    
-    ##CONTEXT##
-    {context}
-    
-    ##CONVERSATION HISTORY##
-    {conversation_history}
-"""
-
-
 def calculate_mean_standard(scores: list[float]) -> list[float]:
     if not scores:
         return []

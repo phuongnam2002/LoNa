@@ -1,8 +1,8 @@
-import math
+import math as mt
+import numpy as np
 import os
 import torch
 from dotenv import load_dotenv
-from tqdm import tqdm
 
 from src.chunker import Chunker
 from src.extractors import DocxExtractor, PDFExtractor, PPTXExtractor
@@ -12,61 +12,73 @@ from src.vectordb import VectorDB
 load_dotenv()
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
+def calculate_mean_standard(scores: list[float]) -> list[float]:
+    if not scores:
+        return []
 
-def shannon_entropy(results: list[dict]) -> list[dict]:
-    def min_max_scale(scores: list[float]) -> list[float]:
-        min_val, max_val = min(scores), max(scores)
+    mean = np.mean(scores)
+    standard_deviation = np.std(scores)
 
-        if min_val == max_val:
-            return [0.5] * len(scores)
+    if standard_deviation == 0:
+        return [0.5] * len(scores)
 
-        return [(x - min_val) / (max_val - min_val) for x in scores]
+    min_limit = mean - 3 * standard_deviation
+    max_limit = mean + 3 * standard_deviation
 
-    def calculate_entropy(scores: list[float], epsilon: float = 1e-9) -> float:
-        total = sum(scores)
+    normalized_scores = []
+    for score in scores:
+        norm_score = (score - min_limit) / (max_limit - min_limit)
+        norm_score = max(0.0, min(1.0, norm_score))
+        normalized_scores.append(norm_score)
 
-        if total <= epsilon:
-            return 1.0
+    return normalized_scores
 
-        probs = [x / total for x in scores]
 
-        entropy = 0.0
-        for prob in probs:
-            if prob > epsilon:
-                entropy -= prob * math.log(prob)
+def distribution_based_score_fusion(
+        bm25_results: tuple[float, dict],
+        dense_results: tuple[float, dict],
+        weight_dense: float,
+        weight_bm25: float,
+) -> tuple[float, dict]:
+    dense_ids = []
+    dense_scores = []
+    id2dict = {}
 
-        if len(scores) <= 1:
-            return 0.0
+    for score, metadata in dense_results:
+        id = metadata['id']
+        id2dict[id] = metadata
+        dense_ids.append(id)
+        dense_scores.append(score)
 
-        return entropy / math.log(len(scores))
+    bm25_ids = []
+    bm25_scores = []
 
-    bm25_scores = [x['bm25_score'] for x in results]
-    dense_scores = [x['dense_score'] for x in results]
+    for score, metadata in bm25_results:
+        id = metadata['id']
+        id2dict[id] = metadata
+        bm25_ids.append(id)
+        bm25_scores.append(score)
 
-    bm25_scores = min_max_scale(bm25_scores)
-    dense_scores = min_max_scale(dense_scores)
+    norm_bm25_scores = calculate_mean_standard(bm25_scores)
+    norm_dense_scores = calculate_mean_standard(dense_scores)
 
-    w_dense, w_sparse = 0.5, 0.5
-    for step in tqdm(range(len(results))):
-        h_sparse = calculate_entropy(bm25_scores)
-        h_dense = calculate_entropy(dense_scores)
+    norm_dense_dict = dict(zip(dense_ids, norm_dense_scores))
+    norm_bm25_dict = dict(zip(bm25_ids, norm_bm25_scores))
 
-        coefficient_sparse = 1.0 - h_sparse
-        coefficient_dense = 1.0 - h_dense
-        total_coefficient = coefficient_sparse + coefficient_dense
+    fusion_results = []
+    all_docs = list(set(dense_ids).union(set(bm25_ids)))
 
-        if total_coefficient <= 1e-9:
-            w_sparse, w_dense = 0.5, 0.5
-        else:
-            w_sparse = coefficient_sparse / total_coefficient
-            w_dense = coefficient_dense / total_coefficient
+    for id in all_docs:
+        bm25_score = norm_bm25_dict.get(id, 0.0)
+        dense_score = norm_dense_dict.get(id, 0.0)
 
-    print(f'Find w_sparse = {w_sparse} and w_dense = {w_dense}')
+        final_score = weight_dense * dense_score + weight_bm25 * bm25_score
 
-    for i, metadata in enumerate(results):
-        metadata['similarity_score'] = w_sparse * bm25_scores[i] + w_dense * dense_scores[i]
+        fusion_results.append((final_score, id2dict[id]))
 
-    return results
+    fusion_results.sort(key=lambda x: x[0], reverse=True)
+
+    return fusion_results
 
 
 class RAGSystem:
@@ -82,8 +94,8 @@ class RAGSystem:
         self.pdf_extractor = PDFExtractor()
         self.pptx_extractor = PPTXExtractor()
 
-        self.bm25 = None
         self.vectordb = None
+        self.bm25 = None
         self.dense = DenseModel(
             device=DEVICE,
             model_name_or_path=os.getenv("TEXT_MODEL_NAME_OR_PATH"),
@@ -103,45 +115,50 @@ class RAGSystem:
             image_dir, table_dir, text_path = self.pptx_extractor.extract(file_path)
 
         self.data = self.chunker.load(image_dir, table_dir, text_path)
+
         self.bm25 = BM25Model(corpus=self.data)
         self.vectordb = VectorDB(
             collection_name=file_name,
+            documents=self.data,
             dense_model=self.dense,
         )
 
-    def retrieval(self, query: str) -> list[dict]:
-        # Sparse Retrieval
-        print("__________Retrieval By Sparse Vector__________")
-        bm25_results = self.bm25.search(query, len(self.data))
-
+    def retrieval(self, query: str, top_k: int = 5) -> str:
         # Dense Retrieval
         print("__________Retrieval By Dense Vector__________")
-        self.vectordb.add(bm25_results)
-        dense_results = self.vectordb.search(query, len(self.data))
+        dense_results = self.vectordb.search(query, top_k)
 
-        # Shannon Entropy
-        print("__________Shannon Entropy__________")
-        shannon_results = shannon_entropy(dense_results)
+        # Sparse Retrieval
+        print("__________Retrieval By Sparse Vector__________")
+        bm25_results = self.bm25.search(query, top_k)
+
+        # Distribution-Based Score Fusion
+        print("__________Fusion Query By Distribution-Based Score Fusion__________")
+        fusion_results = distribution_based_score_fusion(
+            dense_results=dense_results,
+            bm25_results=bm25_results,
+            weight_dense=float(os.getenv("WEIGHT_DENSE")),
+            weight_bm25=float(os.getenv("WEIGHT_BM25")),
+        )
 
         # Query Entropy
-        print("__________Query Entropy__________")
+        print("__________Retrieval By Query Entropy__________")
         entropy_score = 0.0
         for metadata in self.data:
             score = self.entropy.calculate_entropy(query, metadata['content'])
             entropy_score += score
 
         entropy_score /= len(self.data)
-        top_x_value = math.floor(entropy_score * len(shannon_results))
+        top_x_value = mt.floor(entropy_score * len(fusion_results))
 
-        # Entropy Aware Unified Ranking
-        print("__________Entropy Aware Unified Ranking__________")
-        ranking_results = self.entropy(
-            query=query,
-            documents=shannon_results,
-            alpha=float(os.getenv("ALPHA")),
-            threshold=float(os.getenv("THRESHOLD")),
-        )[:top_x_value]
+        if top_x_value == 0:
+            print(f"__________This query doesn't require retrieval__________")
 
-        print(f"__________Retrieval {len(ranking_results)} documents related to the question__________")
+            return "Bạn hãy trả lời câu hỏi của người dùng dựa trên kiến thức của bản thân"
 
-        return ranking_results
+        best_documents = [x[1]['content'] for x in fusion_results if x[0] >= float(os.getenv("THRESHOLD"))][
+            :top_x_value]
+
+        print(f"__________Retrieval {len(best_documents)} documents related to the question__________")
+
+        return '\n'.join(best_documents)

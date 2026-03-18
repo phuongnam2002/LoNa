@@ -27,11 +27,11 @@ class PDFExtractor:
         if os.path.isdir(f"data/{file_name}"):
             return f'data/{file_name}/images', f'data/{file_name}/tables', f'data/{file_name}/text.jsonl'
 
-        image_dir = self.extract_images(pdf_path, f'data/{file_name}/images')
-        table_dir = self.extract_tables(pdf_path, f'data/{file_name}/tables')
+        images_dir = self.extract_images(pdf_path, f'data/{file_name}/images')
+        tables_dir = self.extract_tables(pdf_path, f'data/{file_name}/tables')
         text_path = self.extract_texts(pdf_path, f'data/{file_name}/text.jsonl')
 
-        return image_dir, table_dir, text_path
+        return images_dir, tables_dir, text_path
 
     @staticmethod
     def extract_images(pdf_path: str, output_dir: str) -> str:

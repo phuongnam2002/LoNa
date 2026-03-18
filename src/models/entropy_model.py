@@ -49,28 +49,17 @@ class EntropyModel(nn.Module):
     def forward(
             self,
             query: str,
-            documents: list[tuple[float, str]],
+            documents: list[dict],
             alpha: float = 0.2,
             threshold: float = 0.5,
     ) -> None | list[dict]:
-        results = []
-        for (similarity_score, content) in tqdm(documents):
-            entropy_score = self.calculate_entropy(query, content)
+        for metadata in tqdm(documents):
+            entropy_score = self.calculate_entropy(query, metadata['content'])
             entropy_score = mt.exp(-alpha * entropy_score)
 
-            unified_score = similarity_score * entropy_score
+            metadata['unified_score'] = metadata['similarity_score'] * entropy_score
 
-            if unified_score >= threshold:
-                results.append(
-                    {
-                        'unified_score': unified_score,
-                        'similarity_score': similarity_score,
-                        'content': content,
-                    }
-                )
+        documents = [x for x in documents if x['unified_score'] >= threshold]
 
-        if len(results) == 0:
-            return None
-
-        results.sort(key=lambda x: x["unified_score"], reverse=True)
-        return results
+        documents.sort(key=lambda x: x["unified_score"], reverse=True)
+        return documents

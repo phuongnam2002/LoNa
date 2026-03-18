@@ -15,14 +15,18 @@ class BM25Model:
             self,
             query: str,
             top_k: int = 5,
-    ) -> list[tuple[float, dict]]:
+    ) -> list[dict]:
         tokenized_query = text_processing(query).split(" ")
 
         scores = self.model.get_scores(tokenized_query)
 
         results = (list(zip(scores, self.corpus)))
         results.sort(key=lambda x: x[0], reverse=True)
-        results = [(float(x[0]), x[1]) for x in results][:top_k]
+
+        for score, metadata in results:
+            metadata['bm25_score'] = score
+
+        results = [x[1] for x in results][:top_k]
 
         return results
 

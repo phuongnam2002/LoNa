@@ -24,9 +24,10 @@ class ImageProcessor(nn.Module):
         user_prompt = """
             ##INSTRUCTION##
             Hãy đặt tiêu đề và mô tả chi tiết nội dung của bức ảnh với không quá 256 từ, tập trung vào các đối tượng, văn bản và bối cảnh chính.
-            
+
             ##RESPONSE##
         """
+
         messages = [
             {
                 "role": "user",

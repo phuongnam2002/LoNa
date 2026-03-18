@@ -6,16 +6,17 @@ from dotenv import load_dotenv
 from src.system import RAGSystem
 
 load_dotenv()
+genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 PROMPT = """
     ##INSTRUCTION##
     Bạn là một chuyên gia AI, có thể trả lời mọi câu hỏi của người dùng.
-    Nhiệm vụ của bạn là trả lời câu hỏi của nguời dùng một cách đầy đủ và chính xác nhất dựa trên kiến thức của bản thân.
+    Nhiệm vụ của bạn là trả lời câu hỏi của nguời dùng một cách đầy đủ và chính xác nhất chỉ dựa trên thông tin được cung cấp trong CONTEXT.
     
     ##NOTE##
     - **LUÔN LUÔN** trả lời bằng tiếng Việt.
+    - Nếu trong CONTEXT không chứa thông tin liên quan đến câu hỏi, trả lời rằng `Xin lỗi, tôi chưa thể trả lời câu hỏi này.`
     - Chỉ cần trả lời câu hỏi, không cần phải đề cập hay trích nguồn từ CONTEXT, không cần phải nói rằng "Dựa trên thông tin của CONTEXT, ..."
-    - Nếu kiến thức của bạn không đủ để tự tin trả lời câu hỏi, hãy tham khảo thêm thông tin trong CONTEXT (nếu thông tin đó có liên quan đến câu hỏi).
 
     ##CONTEXT##
     {context}
@@ -38,16 +39,23 @@ def extract_file(file_path: str) -> str:
     return file_path
 
 
-def get_answer(history: list[dict]) -> list[dict]:
+def get_answer(history: list[dict]) -> tuple[list[dict], str]:
     query = history[-1]["content"][0]["text"]
-    context = retrieval_system.retrieval(query)
+    contexts = retrieval_system.retrieval(query)
+
+    show_context = f"Truy vấn được {len(contexts)} văn bản:\n\n"
+    for i, context in enumerate(contexts):
+        show_context = show_context + f"Văn bản {i + 1}: {context}\n\n"
 
     conversation_history = ""
     for message in history:
         role = "User" if message["role"] == "user" else "AI"
         conversation_history += f"{role}: {message['content'][0]['text']}\n"
 
-    user_prompt = PROMPT.format(context=context, conversation_history=conversation_history)
+    user_prompt = PROMPT.format(
+        context='\n'.join([x['content'] for x in contexts]),
+        conversation_history=conversation_history
+    )
 
     response = llm.generate_content(user_prompt)
     answer = ""
@@ -56,7 +64,7 @@ def get_answer(history: list[dict]) -> list[dict]:
 
     history.append({"role": "assistant", "content": answer})
 
-    return history
+    return history, show_context
 
 
 if __name__ == '__main__':
@@ -74,13 +82,19 @@ if __name__ == '__main__':
             file_input = gr.File(
                 type="filepath",
                 label="Only upload PDF, Docx or PPTX",
-                height=800
+                height=200
+            )
+
+            context_display = gr.Textbox(
+                label="Các đoạn văn bản liên quan đến query",
+                lines=27,
+                interactive=False
             )
 
         gr.Markdown("<h2 style='text-align: center;'>🤖 RAG Chatbot - Nguyễn Xuân Lộc 🤖</h2>")
 
         chatbot = gr.Chatbot(
-            height=750,
+            height=700,
             show_label=False,
         )
 
@@ -99,15 +113,17 @@ if __name__ == '__main__':
             user_action,
             [msg, chatbot],
             [msg, chatbot],
-            queue=False
-        ).then(get_answer, chatbot, chatbot)
+            queue=False,
+            show_progress="minimal"
+        ).then(get_answer, chatbot, [chatbot, context_display])
 
         submit_btn.click(
             user_action,
             [msg, chatbot],
             [msg, chatbot],
-            queue=False
-        ).then(get_answer, chatbot, chatbot)
+            queue=False,
+            show_progress="minimal"
+        ).then(get_answer, chatbot, [chatbot, context_display])
 
     demo.queue()
     demo.launch(share=True, server_port=11001, server_name="0.0.0.0")

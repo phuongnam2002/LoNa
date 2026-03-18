@@ -33,13 +33,8 @@ class Chunker:
             table_model_name_or_path=table_model_name_or_path
         )
 
-    def load(
-            self,
-            images_dir: str,
-            tables_dir: str,
-            text_path: str,
-    ) -> list[dict]:
-        file_name = images_dir.split('/')[-2]
+    def load(self, images_dir: str, tables_dir: str, text_path: str) -> list[dict]:
+        file_name = text_path.split('/')[-2]
 
         if os.path.exists(f'data/{file_name}/chunk.jsonl'):
             self.data = load_jsonl(f'data/{file_name}/chunk.jsonl')
@@ -65,6 +60,7 @@ class Chunker:
                     'index_out': index_out,
                     'content': content,
                     'file_path': file,
+                    'file_name': file_name,
                 })
             else:
                 index_out = file.split('/')[-1].split('.')[0].split('image')[-1]
@@ -76,6 +72,7 @@ class Chunker:
                     'index_out': index_out,
                     'content': content,
                     'file_path': file,
+                    'file_name': file_name,
                 })
 
         print("__________Loading Tables__________")
@@ -98,6 +95,7 @@ class Chunker:
                     'index_out': index_out,
                     'content': content,
                     'file_path': file,
+                    'file_name': file_name,
                 })
             else:
                 index_out = file.split('/')[-1].split('.')[0].split('table')[-1]
@@ -109,13 +107,14 @@ class Chunker:
                     'index_out': index_out,
                     'content': content,
                     'file_path': file,
+                    'file_name': file_name,
                 })
 
         print("__________Loading Texts__________")
         texts = load_jsonl(text_path)
-        metatext = []
 
         current_title = None
+        current_page = None
         current_text = ''
 
         for text in tqdm(texts):
@@ -124,45 +123,33 @@ class Chunker:
 
             if text["title"] != current_title and current_title is None:
                 current_title = text["title"].strip('.')
+                current_page = text["page"]
 
             if text['title'] == current_title:
                 current_text = current_text + ' ' + text['content']
             else:
-                metatext.append({
+                id = str(uuid.uuid4())
+                self.data.append({
+                    'id': id,
+                    'page': current_page,
                     'title': current_title,
-                    'content': current_text,
+                    'content': current_title + '. ' + current_text,
+                    'file_name': file_name,
                 })
+                current_page = text['page']
                 current_title = text['title']
                 current_text = text['content']
 
-        metatext.append({
-            'title': current_title,
-            'content': current_text,
-        })
-
-        for metadata in tqdm(metatext):
-            title = metadata["title"]
-            content = metadata["content"]
-
-            if len(content.split()) > 2048:
-                chunks = self.splitter.chunk(content)
-                for chunk in chunks:
-                    id = str(uuid.uuid4())
-                    text = chunk.text
-
-                    self.data.append({
-                        'id': id,
-                        'title': title,
-                        'content': title + '. ' + text,
-                    })
-            else:
-                id = str(uuid.uuid4())
-
-                self.data.append({
-                    'id': id,
-                    'title': title,
-                    'content': title + '. ' + content,
-                })
+        id = str(uuid.uuid4())
+        self.data.append(
+            {
+                'id': id,
+                'page': current_page,
+                'title': current_title,
+                'content': current_title + '. ' + current_text,
+                'file_name': file_name,
+            }
+        )
 
         write_jsonl(f'data/{file_name}/chunk.jsonl', self.data)
 

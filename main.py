@@ -6,7 +6,6 @@ from dotenv import load_dotenv
 from src.system import RAGSystem
 
 load_dotenv()
-genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
 
 PROMPT = """
     ##INSTRUCTION##

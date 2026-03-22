@@ -50,9 +50,9 @@ if __name__ == '__main__':
 
     # BGE-M3clear
     evaluate('BAAI/bge-m3')
-    #
-    # # Qwen/Qwen3-Embedding-0.6B
-    # evaluate('Qwen/Qwen3-Embedding-0.6B')
-    #
-    # # jinaai/jina-embeddings-v5-text-small
-    # evaluate('jinaai/jina-embeddings-v5-text-small')
+
+    # Qwen/Qwen3-Embedding-0.6B
+    evaluate('Qwen/Qwen3-Embedding-0.6B')
+
+    # jinaai/jina-embeddings-v5-text-small
+    evaluate('jinaai/jina-embeddings-v5-text-small')

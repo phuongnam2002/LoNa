@@ -57,6 +57,7 @@ class EntropyModel(nn.Module):
             entropy_score = self.calculate_entropy(query, metadata['content'])
             entropy_score = mt.exp(-alpha * entropy_score)
 
+            metadata['entropy'] = entropy_score
             metadata['unified_score'] = metadata['similarity_score'] * entropy_score
 
         documents = [x for x in documents if x['unified_score'] >= threshold]

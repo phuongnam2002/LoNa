@@ -23,7 +23,7 @@ def load_jsonl(file_path: Text) -> List[Dict]:
 
 
 def write_jsonl(file_path, data) -> None:
-    with open(file_path, 'w') as pf:
+    with open(file_path, 'a') as pf:
         for item in data:
             obj = json.dumps(item, ensure_ascii=False)
             pf.write(obj + '\n')

@@ -24,10 +24,10 @@ class EntropyModel(nn.Module):
         prompt = """
             Bạn được cung cấp văn bản sau:
             {document} 
-        
+
             Nhiệm vụ của bạn là trả lời câu hỏi dưới đây mà chỉ dựa trên các thông tin mà văn bản cung cấp, không được sử dụng kiến thức bên ngoài:
             Question: {query}
-        
+
             Answer:
         """
 

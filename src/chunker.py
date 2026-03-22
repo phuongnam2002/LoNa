@@ -33,6 +33,9 @@ class Chunker:
             table_model_name_or_path=table_model_name_or_path
         )
 
+        if os.path.exists('data/database/data.jsonl'):
+            self.data = load_jsonl('data/database/data.jsonl')
+
     def load(self, images_dir: str, tables_dir: str, text_path: str) -> list[dict]:
         file_name = text_path.split('/')[-2]
 
@@ -151,6 +154,6 @@ class Chunker:
             }
         )
 
-        write_jsonl(f'data/{file_name}/chunk.jsonl', self.data)
+        write_jsonl(f'data/database/data.jsonl', self.data)
 
         return self.data

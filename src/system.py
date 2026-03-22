@@ -64,6 +64,8 @@ def shannon_entropy(results: list[dict]) -> list[dict]:
     print(f'Find w_sparse = {w_sparse} and w_dense = {w_dense}')
 
     for i, metadata in enumerate(results):
+        metadata['w_sparse'] = w_sparse
+        metadata['w_dense'] = w_dense
         metadata['similarity_score'] = w_sparse * bm25_scores[i] + w_dense * dense_scores[i]
 
     return results

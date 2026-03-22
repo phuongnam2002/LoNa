@@ -16,9 +16,13 @@ def write_json(data, file_path, encoding='utf-8') -> None:
 
 def load_jsonl(file_path: Text) -> List[Dict]:
     data = []
+    check_id = {}
     with open(file_path, "r", encoding="utf-8") as f:
         for line in f:
-            data.append(json.loads(line))
+            line = json.loads(line)
+            if line['id'] not in check_id:
+                data.append(line)
+                check_id[line['id']] = 1
     return data
 
 

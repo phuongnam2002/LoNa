@@ -40,7 +40,7 @@ class Chunker:
         file_name = text_path.split('/')[-2]
 
         if os.path.exists(f'data/{file_name}/chunk.jsonl'):
-            self.data = load_jsonl(f'data/{file_name}/chunk.jsonl')
+            self.data = load_jsonl('data/database/data.jsonl')
             return self.data
 
         print("__________Loading Images__________")

@@ -7,6 +7,7 @@ from tqdm import tqdm
 from src.chunker import Chunker
 from src.extractors import DocxExtractor, PDFExtractor, PPTXExtractor
 from src.models import BM25Model, DenseModel, EntropyModel
+from src.utils.io import load_jsonl
 from src.vectordb import VectorDB
 
 load_dotenv()
@@ -61,8 +62,6 @@ def shannon_entropy(results: list[dict]) -> list[dict]:
             w_sparse = coefficient_sparse / total_coefficient
             w_dense = coefficient_dense / total_coefficient
 
-    print(f'Find w_sparse = {w_sparse} and w_dense = {w_dense}')
-
     for i, metadata in enumerate(results):
         metadata['w_sparse'] = w_sparse
         metadata['w_dense'] = w_dense
@@ -74,6 +73,10 @@ def shannon_entropy(results: list[dict]) -> list[dict]:
 class RAGSystem:
     def __init__(self) -> None:
         self.data = None
+
+        if os.path.exists('data/database/data.jsonl'):
+            self.data = load_jsonl('data/database/data.jsonl')
+
         self.chunker = Chunker(
             device=DEVICE,
             text_model_name_or_path=os.getenv("TEXT_MODEL_NAME_OR_PATH"),
@@ -95,6 +98,13 @@ class RAGSystem:
             model_name_or_path=os.getenv("ENTROPY_MODEL_NAME_OR_PATH"),
         )
 
+        if self.data is not None:
+            self.bm25 = self.bm25 = BM25Model(corpus=self.data)
+            self.vectordb = VectorDB(
+                collection_name='rag',
+                dense_model=self.dense,
+            )
+
     def extract_and_chunk(self, file_path: str) -> None:
         file_name = file_path.split('/')[-1].split('.')[0]
         if file_path.endswith('.docx'):
@@ -107,7 +117,7 @@ class RAGSystem:
         self.data = self.chunker.load(image_dir, table_dir, text_path)
         self.bm25 = BM25Model(corpus=self.data)
         self.vectordb = VectorDB(
-            collection_name=file_name,
+            collection_name='rag',
             dense_model=self.dense,
         )
 

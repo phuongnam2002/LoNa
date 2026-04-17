@@ -123,3 +123,4 @@ class PDFExtractor:
         print(f"__________All texts have been successfully extracted to the file: {save_path}__________")
 
         return save_path
+
